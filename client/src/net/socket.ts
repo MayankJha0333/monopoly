@@ -1,17 +1,19 @@
 import { io, type Socket } from 'socket.io-client';
 import type { ClientToServer, JoinResult, RoomSummary, ServerToClient } from '@shared/types';
+import { SERVER_URL } from './server';
 
 export type GameSocket = Socket<ServerToClient, ClientToServer>;
 
 /**
- * In dev, Vite proxies /socket.io to the game server; in production the
- * server hosts the build, so the default origin is right either way.
+ * In dev, Vite proxies /socket.io to the game server. When the page is hosted
+ * elsewhere (Vercel), SERVER_URL points the socket straight at the game server.
  */
-export const socket: GameSocket = io({
+const options = {
   autoConnect: true,
   withCredentials: true,
   transports: ['websocket', 'polling'],
-});
+};
+export const socket: GameSocket = SERVER_URL ? io(SERVER_URL, options) : io(options);
 
 const emit = socket as unknown as {
   emit: (event: string, ...args: unknown[]) => void;
