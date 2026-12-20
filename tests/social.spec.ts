@@ -65,16 +65,20 @@ test.describe('chat, typing and voice', () => {
     await waitForBoard(host);
     await waitForBoard(guest);
 
+    const notes = async () => guest.evaluate(() => (window as unknown as { __notes: { title: string; body?: string; tag?: string }[] }).__notes);
+    // The game starting is worth an interruption too.
+    await expect.poll(notes, { timeout: 10_000 }).toEqual(expect.arrayContaining([expect.objectContaining({ tag: 'start' })]));
+    // notify() shows at most one notification every two seconds, so wait that
+    // out before chatting; otherwise the chat note can be dropped as too soon.
+    await guest.waitForTimeout(2_100);
+
     await host.getByRole('button', { name: 'Chat' }).first().click();
     await host.locator('.chat-form input').fill('are you there?');
     await host.locator('.chat-form input').press('Enter');
 
-    const notes = async () => guest.evaluate(() => (window as unknown as { __notes: { title: string; body?: string; tag?: string }[] }).__notes);
     await expect.poll(notes, { timeout: 10_000 }).toEqual(
       expect.arrayContaining([expect.objectContaining({ tag: 'chat', body: 'are you there?' })]),
     );
-    // The game starting is worth an interruption too.
-    expect(await notes()).toEqual(expect.arrayContaining([expect.objectContaining({ tag: 'start' })]));
 
     await hostCtx.close();
     await guestCtx.close();

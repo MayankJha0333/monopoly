@@ -5,7 +5,7 @@
 #   VM_USER     the Linux user on the VM (run `whoami` in the VM's SSH window)
 #   VM_SSH_KEY  the private deploy key (the whole file, including the BEGIN/END lines)
 # Optional repository variable:
-#   APP_URL     public address to check after a deploy (default https://rentrush.in)
+#   APP_URL     game server address to check after a deploy (default https://api.rentrush.in)
 
 name: Test and deploy
 
@@ -78,14 +78,14 @@ jobs:
     timeout-minutes: 20
     environment:
       name: production
-      url: ${{ vars.APP_URL || 'https://rentrush.in' }}
+      url: ${{ vars.APP_URL || 'https://api.rentrush.in' }}
     concurrency:
       group: deploy-production
       cancel-in-progress: false
     env:
       VM_HOST: ${{ secrets.VM_HOST }}
       VM_USER: ${{ secrets.VM_USER }}
-      APP_URL: ${{ vars.APP_URL || 'https://rentrush.in' }}
+      APP_URL: ${{ vars.APP_URL || 'https://api.rentrush.in' }}
     steps:
       - name: Check the secrets are set
         env:
@@ -119,12 +119,12 @@ jobs:
           CONFIG
 
       - name: Update the VM to this commit
-        run: ssh vm "cd ~/rentrush && bash deploy/update.sh ${{ github.sha }}"
+        run: ssh vm "cd ~/rentrush && bash deploy/update.sh ${{ github.sha }} && bash deploy/proxy.sh"
 
       - name: Check the live site
         run: |
           for _ in $(seq 1 24); do
-            if curl -fsS --max-time 10 "$APP_URL/healthz"; then
+            if curl -fsS --max-time 10 "$APP_URL/healthz" | grep '"ok":true'; then
               echo
               echo "Live at $APP_URL"
               exit 0

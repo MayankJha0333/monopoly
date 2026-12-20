@@ -24,3 +24,6 @@ Claude outputs/
 _fiverr_tmp/
 fiverr-gallery/
 *.tgz
+
+# which Caddyfile Caddy last started with (deploy/proxy.sh)
+.caddyfile.sha

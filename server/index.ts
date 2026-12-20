@@ -37,6 +37,8 @@ const VOICE_ORIGINS = (() => {
 })();
 
 const SECURE_COOKIES = process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE !== '0' : PROD;
+/** e.g. ".rentrush.in" when the page (Vercel) and this server (api.) are on different subdomains. */
+const COOKIE_DOMAIN = process.env.COOKIE_DOMAIN?.trim() || undefined;
 
 const db = openDb(process.env.DB_FILE);
 const store = new AuthStore(db);
@@ -104,7 +106,23 @@ const rooms = new RoomManager(io, {
 });
 
 app.get('/healthz', (_req, res) => res.json({ ok: true, ...rooms.stats(), online: io.engine.clientsCount }));
-app.use('/api', authRouter(store, { secureCookies: SECURE_COOKIES }));
+// Let the page call /api from its own address (e.g. rentrush.in on Vercel), with cookies.
+app.use('/api', (req, res, next) => {
+  const origin = req.get('origin');
+  if (origin && ORIGINS.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Vary', 'Origin');
+    if (req.method === 'OPTIONS') {
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'content-type');
+      res.setHeader('Access-Control-Max-Age', '600');
+      return res.status(204).end();
+    }
+  }
+  next();
+});
+app.use('/api', authRouter(store, { secureCookies: SECURE_COOKIES, cookieDomain: COOKIE_DOMAIN, allowedOrigins: ORIGINS }));
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }));
 
 // In production the client is served from the Vite build; in dev Vite proxies to us.

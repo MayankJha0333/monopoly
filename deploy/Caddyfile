@@ -2,7 +2,8 @@
 # on its own and passes every request (including live sockets) to the app.
 # DOMAIN comes from the .env file next to docker-compose.prod.yml.
 
-{$DOMAIN} {
+# api.<domain> is the game server for the page hosted on Vercel.
+{$DOMAIN}, api.{$DOMAIN} {
 	encode zstd gzip
 	reverse_proxy app:3001
 }

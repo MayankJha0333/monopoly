@@ -9,6 +9,8 @@ services:
       PORT: "3001"
       TRUST_PROXY: "1"
       ALLOWED_ORIGINS: https://${DOMAIN:-rentrush.in},https://www.${DOMAIN:-rentrush.in}
+      # Share the sign-in between rentrush.in (Vercel) and api.rentrush.in (this VM).
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-.rentrush.in}
       # Voice and video at private tables. Leave empty to switch the feature
       # off; the game then hides it.
       LIVEKIT_URL: ${LIVEKIT_URL:-}
